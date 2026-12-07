@@ -3292,14 +3292,29 @@ function levelLabel(){
 function showCardModal(url){
   document.getElementById("card-img").src = url;
   const btn = document.getElementById("card-save-btn");
-  btn.textContent = "保存图片";
-  btn.onclick = () => {
+  const tip = document.querySelector("#card-modal .cm-tip");
+  const canShareToAlbum = navigator.canShare && (f => navigator.canShare({files:[f]}));
+  btn.textContent = canShareToAlbum ? "保存到相册" : "保存图片";
+  if(tip) tip.textContent = canShareToAlbum ? "点按钮后选「存储图像 / 保存图片」即可进相册" : "手机：长按图片存到相册 · 电脑：点保存";
+  btn.onclick = async () => {
+    // 把 dataURL 转成 File，走系统分享面板：iPhone 选「存储图像」直接进相册，安卓选相册应用
+    const blob = await (await fetch(url)).blob();
+    const file = new File([blob], "SUK来套猴子了-战绩卡.png", { type:"image/png" });
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{
+        await navigator.share({ files:[file], title:"SUK 来套猴子了 · 战绩卡" });
+        return;   // 用户从分享面板选了「存储图像」→ 已进相册
+      }catch(e){
+        if(e && e.name === "AbortError") return;  // 用户取消分享面板，不算错误
+        // 分享失败（如桌面浏览器不支持）→ 落到下载兜底
+      }
+    }
+    // 兜底：a.download 保存为文件（iOS 会进「文件」App）
     const a = document.createElement("a");
     a.download = "SUK来套猴子了-战绩卡.png"; a.href = url; a.click();
-    // 部分手机浏览器不支持 a.download，兜底提示长按
     setTimeout(()=>{
       if(document.getElementById("card-modal").hidden) return;
-      btn.textContent = "可长按保存";
+      btn.textContent = "可长按图片保存";
       setTimeout(()=>{ btn.textContent = "保存图片"; }, 2000);
     }, 900);
   };
