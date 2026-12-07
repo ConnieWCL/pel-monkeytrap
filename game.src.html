@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FAEEDA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>SUK 来套猴子了</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#F6F2E8; color:#2C2C2A; user-select:none; overflow:hidden;
+    display:flex; justify-content:center;
+  }
+  #app {
+    width:100%; max-width:480px; height:100dvh; background:#FFFDF7;
+    position:relative; overflow:hidden; box-shadow:0 0 24px rgba(0,0,0,.08);
+    display:flex; flex-direction:column;
+  }
+  .screen { display:none; flex-direction:column; flex:1; min-height:0; }
+  .screen.active { display:flex; }
+
+  .btn {
+    display:inline-block; padding:13px 34px; font-size:16px; font-weight:700; color:#fff;
+    background:#EF9F27; border:none; border-radius:14px; cursor:pointer;
+  }
+  .btn:active { transform:scale(.96); }
+  .btn.ghost { background:#fff; color:#854F0B; border:2px solid #EF9F27; }
+  .btn.sm { padding:9px 18px; font-size:13px; border-radius:11px; }
+
+  /* ---------- 开屏 ---------- */
+  #start-screen { align-items:center; justify-content:center; padding:26px 26px 20px; text-align:center; }
+  #start-screen .hero { width:190px; height:210px; object-fit:contain; margin-bottom:2px; filter:drop-shadow(0 8px 10px rgba(120,80,20,.18)); }
+  #start-screen h1 { font-size:30px; font-weight:900; letter-spacing:1px; line-height:1.2; }
+  #start-screen h1 em { font-style:normal; color:#EF9F27; }
+  #start-screen .slogan { font-size:15px; color:#A32D2D; font-weight:700; margin:6px 0 14px; }
+  #start-screen .quote {
+    font-size:13px; color:#5F5E5A; background:#FAEEDA; border-radius:12px;
+    padding:10px 16px; max-width:330px; line-height:1.6; margin-bottom:20px;
+  }
+  #start-screen .seg { font-size:12px; color:#854F0B; margin-bottom:16px; }
+  #start-screen .seg b { font-size:15px; color:#EF9F27; }
+  .disclaimer { margin-top:16px; font-size:10px; color:#B4B2A9; line-height:1.6; }
+
+  /* ---------- 选关 ---------- */
+  #map-screen { min-height:0; }
+  .map-head { padding:14px 16px 8px; display:flex; justify-content:space-between; align-items:baseline; flex-shrink:0; }
+  .map-head h2 { font-size:18px; font-weight:900; }
+  .map-head span { font-size:12px; color:#5F5E5A; }
+  .map-scroll { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 16px 16px; }
+  .level-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; }
+  .lv {
+    border:2px solid #E8E2D4; border-radius:12px; padding:9px 3px 8px; text-align:center;
+    cursor:pointer; background:#fff; position:relative; min-height:74px;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+  }
+  .lv.locked { opacity:.38; cursor:not-allowed; }
+  .lv.passed { border-width:2.5px; }
+  .lv .no { font-size:10px; color:#9A968C; }
+  .lv .dot { width:16px; height:16px; border-radius:50%; margin:4px 0 3px; border:2px solid rgba(255,255,255,.9); box-shadow:0 1px 2px rgba(0,0,0,.15); }
+  .lv .name { font-size:12px; font-weight:800; line-height:1.2; }
+  .lv .city { font-size:9px; color:#9A968C; }
+  .lv .rank { position:absolute; top:-7px; right:-4px; font-size:10px; font-weight:800; color:#fff; background:#1D9E75; border-radius:8px; padding:1px 6px; }
+  .map-foot { padding:10px 16px; flex-shrink:0; border-top:1px solid #EFE9DC; display:flex; gap:10px; align-items:center; }
+
+  /* ---------- 游戏 ---------- */
+  #play-screen { min-height:0; }
+  .hud {
+    display:flex; justify-content:space-between; align-items:center; padding:9px 14px;
+    background:#FAEEDA; font-size:12px; color:#5F5E5A; flex-shrink:0; border-bottom:1px solid #EFD9AE;
+  }
+  .hud .lvname { font-size:13px; font-weight:800; color:#2C2C2A; }
+  .hud .mid { text-align:center; }
+  .hud .right { text-align:right; }
+  .hud b { color:#2C2C2A; font-size:15px; }
+  .hud .red b { color:#A32D2D; }
+  .goalbar {
+    flex-shrink:0; padding:5px 14px; background:#FFF3C4; font-size:11.5px; font-weight:800;
+    color:#854F0B; border-bottom:1px solid #EFD9AE;
+  }
+  .exit-btn {
+    float:right; margin:-1px 0 -1px 8px; padding:2px 8px; border-radius:8px;
+    border:1px solid #E8D9AE; background:#FFFDF5; color:#A38F5C;
+    font-size:10.5px; font-weight:800; font-family:inherit; cursor:pointer;
+  }
+  .exit-btn:active { background:#F3E8C8; }
+
+  #field { flex:1; position:relative; overflow:hidden; touch-action:none; cursor:crosshair; }
+  #field.shake { animation:shake .28s ease-in-out; }
+  @keyframes shake {
+    0%,100% { transform:translate(0,0); }
+    20% { transform:translate(-6px,3px); }
+    40% { transform:translate(5px,-4px); }
+    60% { transform:translate(-4px,-2px); }
+    80% { transform:translate(3px,4px); }
+  }
+  .sky { position:absolute; inset:0 0 62% 0; background:#DCEBFA; }
+  .sky .cloud { position:absolute; width:70px; height:22px; background:rgba(255,255,255,.75); border-radius:20px; }
+  .groundbase { position:absolute; left:0; right:0; top:38%; bottom:0; background:#B7DC7E; }
+  .ground {
+    position:absolute; left:-10%; right:-10%; top:38%; bottom:-6%;
+    background:#A8D06A; clip-path:polygon(24% 0, 76% 0, 100% 100%, 0 100%);
+  }
+  .ground::after {
+    content:""; position:absolute; inset:0;
+    background:repeating-linear-gradient(to bottom, rgba(255,255,255,.10) 0 1px, transparent 1px 46px);
+  }
+  .horizon { position:absolute; left:24%; right:24%; top:38%; height:2px; background:rgba(59,109,17,.35); }
+  .gridline { position:absolute; height:1px; background:rgba(255,255,255,.22); left:0; right:0; }
+  .far-tag { position:absolute; top:calc(38% + 4px); left:50%; transform:translateX(-50%); font-size:10px; color:#4F7328; letter-spacing:1px; }
+
+  .cover {
+    position:absolute; transform:translate(-50%,-50%); z-index:6; pointer-events:none;
+    display:flex; align-items:flex-end; justify-content:center;
+  }
+  .cover .bush {
+    width:64px; height:30px; border-radius:40% 40% 12% 12%;
+    background:#6FA83F; box-shadow:inset 0 -6px 0 rgba(0,0,0,.08), 0 4px 6px rgba(0,0,0,.15);
+    position:relative;
+  }
+  .cover .bush::before, .cover .bush::after {
+    content:""; position:absolute; bottom:12px; width:30px; height:26px; border-radius:50%; background:#7FB84C;
+  }
+  .cover .bush::before { left:-8px; } .cover .bush::after { right:-8px; }
+
+  .monkey {
+    position:absolute; transform:translate(-50%,-50%); pointer-events:none; z-index:5;
+    will-change:transform,left,top;
+  }
+  .monkey .shadow {
+    position:absolute; left:50%; bottom:-4px; transform:translateX(-50%);
+    width:74px; height:13px; border-radius:50%; background:rgba(45,80,15,.24); z-index:-1;
+  }
+  .monkey img { display:block; width:104px; height:auto; filter:drop-shadow(0 3px 4px rgba(0,0,0,.12)); }
+  .monkey .tag {
+    position:absolute; left:50%; bottom:18%; transform:translateX(-50%);
+    min-width:56px; padding:2px 6px 3px; border-radius:6px; text-align:center;
+    color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.55);
+    box-shadow:0 2px 5px rgba(0,0,0,.28); border:1.5px solid rgba(255,255,255,.85);
+    line-height:1.15; white-space:nowrap;
+  }
+  .monkey .tag .ab { display:block; font-size:11px; font-weight:900; letter-spacing:.3px; }
+  .monkey .tag .pl { display:block; font-size:9px; font-weight:600; opacity:.95; margin-top:1px; }
+  .monkey .badge {
+    position:absolute; top:-6px; right:-10px; font-size:15px; font-weight:900;
+    color:#A32D2D; background:#FFF3C4; border:1.5px solid #EF9F27; border-radius:50%;
+    width:22px; height:22px; display:flex; align-items:center; justify-content:center;
+  }
+  .monkey.peek { animation:rise .34s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes rise { from { transform:translate(-50%,10%) scale(.7); opacity:0; } }
+  .monkey.hide { animation:duck .3s ease-in forwards; }
+  @keyframes duck { to { transform:translate(-50%,40%) scale(.72); opacity:0; } }
+  .monkey.caught { animation:pulled .42s ease-in forwards; z-index:9; }
+  @keyframes pulled { to { transform:translate(-50%,160%) scale(.25) rotate(24deg); opacity:0; } }
+  .monkey.runner img { animation:runbob .28s ease-in-out infinite alternate; }
+  @keyframes runbob { to { transform:translateY(-5px) rotate(-3deg); } }
+
+  #aimring {
+    position:absolute; transform:translate(-50%,-50%); border:2.5px dashed #EF9F27;
+    border-radius:50%; pointer-events:none; display:none; z-index:20;
+    box-shadow:0 0 0 9999px rgba(0,0,0,0);
+  }
+  #aimline { position:absolute; left:50%; bottom:4%; width:2px; transform-origin:bottom center;
+    border-left:2px dashed rgba(255,255,255,.85); pointer-events:none; display:none; z-index:19; }
+  #lasso {
+    position:absolute; width:66px; height:24px; border-radius:50%;
+    border:5px solid #D8952F; box-shadow:0 2px 5px rgba(0,0,0,.25), inset 0 0 0 2px rgba(255,255,255,.35);
+    transform:translate(-50%,-50%); pointer-events:none; display:none; z-index:25;
+    background:radial-gradient(ellipse at center, rgba(255,255,255,.15), transparent 70%);
+  }
+  #lasso.tight { animation:tight .26s ease-out forwards; }
+  @keyframes tight { to { width:24px; height:9px; border-width:3px; opacity:0; } }
+  #launcher {
+    position:absolute; left:50%; bottom:-2%; transform:translateX(-50%); z-index:8;
+    width:80px; height:30px; border-radius:50% 50% 0 0; background:#C98A2C;
+    border:3px solid #A9701F; box-shadow:0 -2px 8px rgba(0,0,0,.2);
+    pointer-events:none;
+  }
+  #launcher::after { content:"套圈"; position:absolute; top:-22px; left:50%; transform:translateX(-50%);
+    font-size:10px; color:#854F0B; font-weight:800; white-space:nowrap; }
+
+  .float {
+    position:absolute; font-size:17px; font-weight:900; color:#fff; pointer-events:none; z-index:30;
+    text-shadow:0 2px 4px rgba(0,0,0,.45); animation:rise2 .85s ease-out forwards;
+  }
+  @keyframes rise2 { to { transform:translateY(-52px); opacity:0; } }
+  #danmu { position:absolute; inset:0; pointer-events:none; z-index:28; overflow:hidden; }
+  .danmu-item {
+    position:absolute; white-space:nowrap; font-size:14px; font-weight:800; color:#fff;
+    text-shadow:0 2px 4px rgba(0,0,0,.5), 0 0 2px rgba(0,0,0,.4);
+    animation:dm 2.6s linear forwards;
+  }
+  @keyframes dm { from { transform:translateX(110%); } to { transform:translateX(-160%); } }
+
+  .power-wrap { flex-shrink:0; padding:7px 14px 5px; background:#FFFDF7; }
+  .power-label { display:flex; justify-content:space-between; font-size:11px; color:#5F5E5A; margin-bottom:3px; }
+  .power-label b { color:#A32D2D; }
+  .power-track { height:12px; border-radius:8px; background:#EFE9DC; overflow:hidden; border:1px solid #E2D9C4; }
+  #power-fill { height:100%; width:0%; background:#EF9F27; border-radius:8px; transition:width .05s linear; }
+  #power-fill.full { background:#A32D2D; }
+  .hint { font-size:10px; color:#9A968C; text-align:center; padding:2px 0 4px; }
+  #quoteline {
+    flex-shrink:0; padding:9px 14px; background:#FAEEDA; border-top:2px solid #EF9F27;
+    font-size:13px; color:#A32D2D; font-weight:700; min-height:40px; display:flex; align-items:center;
+  }
+
+  /* ---------- 结算 ---------- */
+  #result-screen { align-items:center; justify-content:flex-start; padding:20px 24px; text-align:center; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  /* margin:auto 包裹层：内容矮时垂直居中，内容超高时从顶部开始且可完整滚动 */
+  .result-inner { margin:auto 0; width:100%; display:flex; flex-direction:column; align-items:center; }
+  #result-rank { font-size:58px; font-weight:900; line-height:1; margin:4px 0; }
+  #result-title { font-size:19px; font-weight:900; margin-bottom:3px; }
+  #result-quote { font-size:14px; color:#A32D2D; font-weight:700; margin-bottom:16px; }
+  .result-stats { display:flex; gap:10px; margin-bottom:16px; }
+  .result-stats .card { background:#F1EFE8; border-radius:10px; padding:10px 14px; min-width:78px; }
+  .result-stats .card .v { font-size:19px; font-weight:900; }
+  .result-stats .card .k { font-size:10px; color:#888780; margin-top:2px; }
+  #caught-grid { width:100%; max-width:360px; margin-bottom:14px; }
+  .cg-head { font-size:12px; font-weight:800; color:#5F5E5A; text-align:left; margin-bottom:7px; }
+  .cg-row { display:flex; flex-wrap:wrap; gap:7px; justify-content:center; }
+  .cg-item { width:66px; background:#fff; border:1.5px solid #E8E2D4; border-radius:10px; padding:6px 3px 5px; text-align:center; position:relative; }
+  .cg-item img { width:42px; height:42px; object-fit:contain; display:block; margin:0 auto; }
+  .cg-item .nm { display:inline-block; font-size:9px; font-weight:900; color:#fff; border-radius:5px; padding:1px 5px; max-width:58px; overflow:hidden; text-overflow:ellipsis; }
+  .cg-item .who { font-size:9px; color:#5F5E5A; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cg-item .tbadge { position:absolute; top:3px; right:5px; font-size:11px; font-weight:900; color:#A32D2D; }
+  .share-card {
+    width:100%; max-width:300px; background:#FAEEDA; border:2px solid #EF9F27; border-radius:14px;
+    padding:14px; margin-bottom:14px; font-size:12px; color:#5F5E5A; line-height:1.7;
+  }
+  .share-card .big { font-size:24px; font-weight:900; color:#A32D2D; }
+  .btn-row { display:flex; gap:9px; flex-wrap:wrap; justify-content:center; }
+
+  /* 战绩卡预览弹窗 */
+  #card-modal { position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center; padding:18px; }
+  #card-modal[hidden] { display:none; }
+  #card-modal .cm-back { position:absolute; inset:0; background:rgba(44,44,42,.45); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); }
+  #card-modal .cm-body { position:relative; width:min(92vw,380px); max-height:88vh; overflow-y:auto; background:#FFFBF2; border-radius:18px; padding:14px 14px 16px; text-align:center; box-shadow:0 18px 50px rgba(0,0,0,.35); }
+  #card-modal .cm-title { font-weight:900; font-size:15px; color:#2C2C2A; margin-bottom:10px; }
+  #card-modal .cm-imgwrap img { width:100%; max-height:60vh; object-fit:contain; border-radius:10px; border:2px solid #EF9F27; display:block; margin:0 auto; }
+  #card-modal .cm-tip { font-size:11px; color:#888780; margin:9px 0 10px; }
+  #card-modal .cm-btns { display:flex; gap:9px; justify-content:center; }
+  @media (max-height:640px){
+    #card-modal .cm-body { max-height:94vh; }
+    #card-modal .cm-imgwrap img { max-height:52vh; }
+  }
+
+  /* ---------- 手机小屏适配 ---------- */
+  @media (max-width:400px) {
+    .hud { font-size:11px; padding:8px 10px; }
+    .hud b { font-size:13px; }
+    .hud .lvname { font-size:12px; }
+    .goalbar { font-size:10.5px; padding:4px 10px; }
+    .monkey img { width:92px; }
+    .monkey .tag .ab { font-size:10px; } .monkey .tag .pl { font-size:8px; }
+    .power-label { font-size:10px; }
+    #start-screen h1 { font-size:26px; }
+    #result-rank { font-size:48px; }
+    .result-stats .card { min-width:68px; padding:8px 10px; }
+  }
+  @media (max-height:640px) {
+    #start-screen .hero { width:130px; height:145px; }
+    #start-screen .quote { margin-bottom:10px; }
+    #start-screen h1 { font-size:24px; }
+    .hint { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="screen active" id="start-screen">
+    <img class="hero" src="__SPRITE_BOSS__" alt="墨镜猴">
+    <h1>SUK <em>来套猴子了</em></h1>
+    <div class="slogan">「我套你猴子！」</div>
+    <div class="quote" id="start-quote"></div>
+    <div class="seg">当前段位：<b id="start-seg">青铜猴</b> · 累计套猴值 <b id="start-total">0</b></div>
+    <button class="btn" onclick="showMap()">开套！</button>
+    <div class="disclaimer">非官方 · 纯为爱发电的 PEL 粉丝小游戏<br>按住蓄力 → 拖到猴子身上 → 松手甩出套圈</div>
+  </div>
+
+  <div class="screen" id="map-screen">
+    <div class="map-head"><h2>套遍全联盟</h2><span id="map-progress"></span></div>
+    <div class="map-scroll"><div class="level-grid" id="level-grid"></div></div>
+    <div class="map-foot"><button class="btn ghost sm" onclick="backStart()">回首页</button><span id="map-seg" style="font-size:12px;color:#5F5E5A;"></span></div>
+  </div>
+
+  <div class="screen" id="play-screen">
+    <div class="hud">
+      <div class="lvname"><span id="hud-level"></span><br>套中 <b id="hud-caught">0</b>/<b id="hud-quota">0</b></div>
+      <div class="mid">套猴值 <b id="hud-score">0</b><br>连击 <b id="hud-combo">0</b></div>
+      <div class="right red">时间 <b id="hud-time">0</b>s<br>套圈 <b id="hud-rings">0</b></div>
+    </div>
+    <div class="goalbar" id="hud-goal"><button class="exit-btn" onclick="exitLevel()" title="回到选关">✕ 退出</button><span id="goal-text"></span></div>
+    <div id="field">
+      <div class="sky"><div class="cloud" style="left:12%;top:12%"></div><div class="cloud" style="right:14%;top:22%;transform:scale(.8)"></div></div>
+      <div class="groundbase"></div>
+      <div class="ground"></div>
+      <div class="horizon"></div>
+      <div class="far-tag">远 端 · 要 蓄 满 力 才 够 得 着</div>
+      <div id="danmu"></div>
+      <div id="aimring"></div>
+      <div id="lasso"></div>
+      <div id="launcher"></div>
+    </div>
+    <div class="power-wrap">
+      <div class="power-label"><span>按住蓄力 · 拖到目标松手</span><span>力度 <b id="power-num">0%</b></span></div>
+      <div class="power-track"><div id="power-fill"></div></div>
+      <div class="hint">环要罩住猴子再松手 · 环变绿=力度够得着 · 变红=蓄满；瞄偏了就会套空</div>
+    </div>
+    <div id="quoteline">Suk：「稳住，一个个套。」</div>
+  </div>
+
+  <div class="screen" id="result-screen">
+    <div class="result-inner">
+    <div id="result-rank">S</div>
+    <div id="result-title"></div>
+    <div id="result-quote"></div>
+    <div class="result-stats">
+      <div class="card"><div class="v" id="rs-score">0</div><div class="k">套猴值</div></div>
+      <div class="card"><div class="v" id="rs-caught">0</div><div class="k">套中</div></div>
+      <div class="card"><div class="v" id="rs-miss">0</div><div class="k">破防次数</div></div>
+      <div class="card"><div class="v" id="rs-combo">0</div><div class="k">最高连击</div></div>
+    </div>
+    <div id="caught-grid"></div>
+    <div class="share-card" id="share-card"></div>
+    <div class="btn-row">
+      <button class="btn ghost sm" onclick="retry()">再套一次</button>
+      <button class="btn sm" id="btn-next" onclick="nextLevel()">下一关 ↗</button>
+      <button class="btn ghost sm" onclick="showMap()">回到选关</button>
+      <button class="btn ghost sm" onclick="saveCard()">保存战绩卡</button>
+      <button class="btn ghost sm" onclick="copyChallenge(this)">复制挑战口令</button>
+    </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 战绩卡预览弹窗：先看后存 -->
+<div id="card-modal" hidden>
+  <div class="cm-back"></div>
+  <div class="cm-body">
+    <div class="cm-title">战绩卡预览</div>
+    <div class="cm-imgwrap"><img id="card-img" alt="战绩卡"></div>
+    <div class="cm-tip">手机：长按图片存到相册 · 电脑：点保存</div>
+    <div class="cm-btns">
+      <button class="btn ghost sm" onclick="closeCardModal()">不要了</button>
+      <button class="btn sm" id="card-save-btn">保存图片</button>
+    </div>
+  </div>
+</div>
+
+<script>__QR_LIB__</script>
+<script>
+"use strict";
+
+/* ============ PEL 2026 夏季赛 22 家俱乐部（队色为近似色；顺序已打乱，不按首字母排） ============ */
+const CLUBS = [
+  { short:"4AM",    name:"深圳4AM",      city:"深圳", color:"#E8A800", players:["MingSkr","任","神森森","野桃","小锁"] },
+  { short:"TEC",    name:"湖南TEC",      city:"湖南", color:"#2E7FD1", players:["33Svan","King","咚咚","路飞","qc"] },
+  { short:"TJB",    name:"宜春童家堡",    city:"宜春", color:"#854F0B", players:["OnlyS","白小纯","星y","利威尔","锦鲤"] },
+  { short:"NV",     name:"福州NOVA",     city:"福州", color:"#0C447C", players:["Ydd","77H","盒酱","Ruoxu"] },
+  { short:"RW",     name:"上海RW",       city:"上海", color:"#791F1F", players:["梓熙","混沌","黑马","玖宝","旧爱"] },
+  { short:"LGD",    name:"杭州LGD",      city:"杭州", color:"#3B6D11", players:["猫猫","凌杀","为歌","仔仔","阿福"] },
+  { short:"ACT",    name:"广东ACT",      city:"广东", color:"#2E7FD1", players:["殇璃","星尘","DGZ","叶柒","心意"] },
+  { short:"KSG",    name:"杭州KSG",      city:"杭州", color:"#185FA5", players:["沫竹","吒宝","北鸢","天宇","枪神"] },
+  { short:"TC",     name:"广州TC",       city:"广州", color:"#E24B4A", players:["wyyOVO","ZXiaoWen","AlanO3O","Tianskr","幕阳"] },
+  { short:"LTG",    name:"南京LTG",      city:"南京", color:"#0F6E56", players:["魏无羡","Remember","磊仔","安颜","凌儿"] },
+  { short:"TT",     name:"广州TT",       city:"广州", color:"#D9A418", players:["阿杰","思婷","派大兴","Jimmy","北陌","清醒"] },
+  { short:"AG",     name:"成都AG",       city:"成都", color:"#D8402F", players:["花花","领域","仙崽","子枫"] },
+  { short:"VS",     name:"江苏VS",       city:"江苏", color:"#E5B400", players:["LoongSkr","木艮","星酱","阿清","昊昊"] },
+  { short:"WBG",    name:"北京WBG",      city:"北京", color:"#E8541E", players:["Suk","珊志","SuKi","BAY","欣楠"] },
+  { short:"KONE",   name:"无锡KONE",     city:"无锡", color:"#7F77DD", players:["苏楠","小志Xz1","passion","哲z","欣阳","luck","Xin6"] },
+  { short:"Tianba", name:"苏州天霸",      city:"苏州", color:"#2C2C2A", players:["青稚","雕稳健","Aching","麋鹿","浅唱"] },
+  { short:"STE",    name:"深圳STE",      city:"深圳", color:"#5F5E5A", players:["芷田","自然灿","野猫","枫栩"] },
+  { short:"CRAB",   name:"浙江Crab",     city:"浙江", color:"#E07C1F", players:["98k","Princess","676","北斋"] },
+  { short:"RSG",    name:"浙江RSG",      city:"浙江", color:"#993C1D", players:["Order","无痕","闪电","挽风","染尘","瑞rr"] },
+  { short:"JDG",    name:"北京JDG",      city:"北京", color:"#E2231A", players:["Paraboy","导师","龙崽","梦杨","江肖忍"] },
+  { short:"HHG",    name:"青岛好汉",      city:"青岛", color:"#A32D2D", players:["诚c","格子","微笑","狼影","小雾"] },
+  { short:"ETK",    name:"东莞ETK",      city:"东莞", color:"#1D9E75", players:["飞呀飞c","李星云","Justin","小c"] },
+];
+const TEACH = { short:"新手村", name:"教学关", city:"先练手", color:"#8FA37E", players:[] }; /* 教学关裸皮小猴，不挂选手 */
+const MIXES = [
+  { short:"混战 ①", label:"混战 ①", name:"全联盟乱入", city:"多队混战", color:"#7B5CD6", players:[] },
+  { short:"混战 ②", label:"混战 ②", name:"全联盟乱入", city:"多队混战", color:"#7B5CD6", players:[] },
+  { short:"混战 ③", label:"混战 ③", name:"全联盟乱入", city:"多队混战", color:"#7B5CD6", players:[] },
+  { short:"混战 ④", label:"混战 ④", name:"全联盟乱入", city:"多队混战", color:"#7B5CD6", players:[] },
+];
+const FINAL = { short:"SUK", label:"套SUK！", name:"墨镜猴决胜", city:"终极关", color:"#E8541E", players:["Suk"] };
+const TOTAL = CLUBS.length + MIXES.length + 2;   // 教学 + 22 队各一关 + 4 混战 + Boss = 28
+
+/* ============ 猴种（先做 ①探头 ②闪电 ③走位） ============ */
+const TYPES = {
+  peek:   { ttl:2000, sprite:"__SPRITE_PEEK__", label:"", base:10 },
+  flash:  { ttl:900,  sprite:"__SPRITE_PEEK__", label:"!", base:30 },
+  runner: { ttl:2300, sprite:"__SPRITE_RUN__",  label:"»", base:20 },
+  boss:   { ttl:1100, sprite:"__SPRITE_BOSS__", label:"★", base:100 },
+};
+
+/* ============ 关卡配置：22 队各一关（每 5 关轮换考验）+ 4 混战 + 套SUK ============
+   梯度五维：配额 / 时限 / 套圈余量 / 出猴速度 / 猴子停留时长，全部随关卡收紧 */
+function levelConfig(i) {
+  if (i === -1) return { mode:"quota", goal:"教学：40 秒内套中 3 只，学会蓄力和甩圈", quota:3, time:40, rings:6, spawn:1150, maxSimul:2, mix:{peek:1} };
+  if (i >= CLUBS.length + MIXES.length)
+    return { mode:"boss", goal:"套中 6 只墨镜猴 · 45 秒 · 套圈 12 个，假动作很多", quota:6, time:45, rings:12, spawn:760, maxSimul:3,
+             mix:{peek:.2, flash:.25, runner:.15, boss:.4} };
+  // 混战关：全联盟随机乱入，难度逐关抬
+  if (i >= CLUBS.length) {
+    const k = i - CLUBS.length;                       // 0..3
+    const q = 11 + k, time = 34 - k * 2;
+    const mix = k >= 2 ? { peek:.3, flash:.3, runner:.3, boss:.1 } : { peek:.4, flash:.3, runner:.3 };
+    return { mode:"quota", mixClubs:true, quota:q, time, rings:q + 2, spawn:540 - k * 20,
+             maxSimul:6, ttlScale:.8 - k * .04, mix,
+             goal:"混战 · 全联盟随机乱入，" + time + " 秒内套中 " + q + " 只" };
+  }
+  // 俱乐部关：t = 1..22
+  const t = i + 1;
+  const q = Math.min(4 + Math.floor(t * .6), 13);          // 配额 4 → 13
+  const time = Math.max(26, 44 - t);                        // 时限 43 → 26 秒
+  const spare = Math.max(1, 5 - Math.floor(t / 4));         // 套圈余量 5 → 1
+  const spawn = Math.max(500, 1120 - t * 28);               // 出猴间隔 1092 → 500ms（v9 略放缓）
+  const ttl = Math.max(.76, 1 - (t - 1) * .014);             // 停留时长 1.0 → 0.76（v9 略放缓）
+  const mix = { peek: 1 - Math.min(.6, t * .035) };
+  if (t >= 3) mix.flash = Math.min(.35, .1 + (t - 3) * .015);
+  if (t >= 6) mix.runner = Math.min(.32, .1 + (t - 6) * .014);
+  const base = { quota:q, time, rings:q + spare, spawn, maxSimul:Math.min(6, 2 + Math.floor(t / 3)), ttlScale:ttl, mix, mode:"quota" };
+  // 每 5 关轮换一种考验，其余为标准配额关
+  if (t % 5 === 0) return Object.assign(base, { mode:"strict", rings:q + 1, time:time + 6,
+    goal:"准度考验 · " + (time + 6) + " 秒内套中 " + q + " 只，套圈只有 " + (q + 1) + " 个，零浪费" });
+  if (t % 5 === 3) { const n = t >= 13 ? 5 : 4; return Object.assign(base, { mode:"combo", comboNeed:n,
+    goal:"连击考验 · " + time + " 秒内套满 " + q + " 只，且打出一次 " + n + " 连击" }); }
+  if (t % 5 === 1 && t > 1) return Object.assign(base, { mode:"far", farOnly:true,
+    goal:"远战考验 · " + time + " 秒内套中 " + q + " 只，猴群只在远端，必须蓄满力" });
+  if (t % 5 === 4) return Object.assign(base, { mode:"storm", ttlScale:Math.max(.62, ttl * .68), spawn:Math.round(spawn * .8),
+    goal:"疾风考验 · " + time + " 秒内套中 " + q + " 只，猴子缩回大幅加快" });
+  return Object.assign(base, { goal:"限时套中 " + q + " 只 · " + time + " 秒 · 套圈 " + (q + spare) + " 个" });
+}
+function meta(idx) {
+  if (idx === 0) return { i:-1, club:TEACH, special:true };
+  if (idx <= CLUBS.length) return { i:idx - 1, club:CLUBS[idx - 1] };
+  if (idx <= CLUBS.length + MIXES.length) {
+    const k = idx - CLUBS.length - 1;
+    return { i:CLUBS.length + k, club:MIXES[k], mixed:true };
+  }
+  return { i:CLUBS.length + MIXES.length, club:FINAL, boss:true };
+}
+
+/* ============ 语录 / 弹幕 ============ */
+const QUOTES = {
+  start:["稳住，一个个套。","我套你猴子！","太闹麻了，我不行了。","想赢圈不住！","Maybe, maybe retire……开玩笑的。","出门一趟回来 PEL 已变天。"],
+  catch:["套住了！","稳。","这波指挥位拿捏。","猴：？？？","下一个。","圈法如枪法。"],
+  miss:["我套你猴子！","太闹麻了……","哎——手滑了。","这圈套的，猴都笑了。","急了急了。"],
+  low:["力气不够，套圈掉半路了！","蓄力啊！远处要蓄满。","这都没够着？闹麻了。"],
+  escape:["猴子跑了……我不玩了！","跑得比信号枪还快。"],
+  rare:["墨镜猴都逃不出我的圈。","最靓的猴，到手。"],
+  fail:["我不玩了！我不爱！","我游回去。"],
+  win:["谢谢大家，期待下一关。","圈不住的只有冠军心。","行不止步，圈鸣四海。"]
+};
+const DANMU = ["我套你猴子！","闹麻了","我不玩了！","Maybe retire","太闹麻了我不行了","猴：？","Suk 急了","这波稳了","破防了","我游回去","想赢圈不住"];
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+
+/* ============ 存档 ============ */
+const KEY = "suk_monkey_v3";   // v3：28 关新结构，旧进度作废重开
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || { unlocked:1, ranks:{}, total:0 }; } catch(e){ return { unlocked:1, ranks:{}, total:0 }; } }
+function store(s){ localStorage.setItem(KEY, JSON.stringify(s)); }
+let save = load();
+function segOf(n){ return n>=15000?"名人堂":n>=6000?"王者猴":n>=2500?"黄金猴":n>=700?"白银猴":"青铜猴"; }
+
+/* ============ 音频（Web Audio 实时合成，无外部文件） ============ */
+let AC = null;
+function audio(){ if(!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } if(AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(f0, f1, dur, type, vol, delay){
+  const ac = audio(); if(!ac) return;
+  const t0 = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f0, t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || .12, t0 + .012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+function whoosh(){
+  const ac = audio(); if(!ac) return;
+  const len = Math.floor(ac.sampleRate * .22), buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+  const src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; flt.type = "bandpass"; flt.frequency.setValueAtTime(1600, ac.currentTime);
+  flt.frequency.exponentialRampToValueAtTime(380, ac.currentTime + .22); flt.Q.value = 1.1;
+  g.gain.setValueAtTime(.11, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .22);
+  src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start();
+}
+function sfx(kind, combo){
+  if(kind === "charge") tone(180, 320, .9, "sine", .035);
+  else if(kind === "throw"){ whoosh(); tone(520, 190, .18, "triangle", .07); }
+  else if(kind === "catch"){ const f = 620 * Math.pow(1.055, Math.min(combo||0, 14)); tone(f, f*1.55, .11, "sine", .13); tone(f*2, f*2.4, .07, "triangle", .05, .03); }
+  else if(kind === "multi"){ [660,880,1100].forEach((f,i)=>tone(f,f*1.4,.13,"sine",.1,i*.055)); }
+  else if(kind === "miss"){ tone(190, 90, .2, "sawtooth", .09); tone(150, 70, .22, "square", .05, .08); }
+  else if(kind === "low"){ tone(240, 120, .26, "triangle", .08); }
+  else if(kind === "escape") tone(400, 220, .16, "sine", .05);
+  else if(kind === "rare"){ [523,659,784,1047].forEach((f,i)=>tone(f,f*1.2,.22,"sine",.09,i*.07)); }
+  else if(kind === "win"){ [523,659,784].forEach((f,i)=>tone(f,f*1.3,.3,"sine",.1,i*.13)); }
+  else if(kind === "fail"){ [330,247].forEach((f,i)=>tone(f,f*.8,.34,"triangle",.1,i*.16)); }
+}
+function vib(p){ try { if(navigator.vibrate) navigator.vibrate(p); } catch(e){} }
+
+/* ============ 页面切换 ============ */
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); document.getElementById(id).classList.add("active"); }
+function backStart(){
+  document.getElementById("start-quote").textContent = "Suk：「" + pick(QUOTES.start) + "」";
+  document.getElementById("start-seg").textContent = segOf(save.total);
+  document.getElementById("start-total").textContent = save.total;
+  show("start-screen");
+}
+function showMap(){ renderMap(); show("map-screen"); }
+
+function renderMap(){
+  const grid = document.getElementById("level-grid"); grid.innerHTML = "";
+  const done = Object.keys(save.ranks).length;
+  document.getElementById("map-progress").textContent = "已通关 " + done + " / " + TOTAL;
+  document.getElementById("map-seg").textContent = "段位：" + segOf(save.total) + " · 累计 " + save.total;
+  for(let idx=0; idx<TOTAL; idx++){
+    const m = meta(idx), locked = idx >= save.unlocked, rank = save.ranks[idx];
+    const cfg0 = levelConfig(m.i);
+    // 考验类型角标：让梯度一眼可见
+    const mech = m.special ? "教学" : m.boss ? "终极" : m.mixed ? "混战"
+      : cfg0.comboNeed ? "连击" : cfg0.mode === "strict" ? "准度" : cfg0.mode === "far" ? "远战" : cfg0.mode === "storm" ? "疾风" : "限时";
+    // 所有卡片外观统一；通关的以俱乐部队色描边+浅色底标记，未通关一律白底
+    const d = document.createElement("div");
+    d.className = "lv" + (locked?" locked":"") + (rank?" passed":"");
+    if(rank && !locked){ d.style.borderColor = m.club.color; d.style.background = m.club.color + "14"; }
+    d.innerHTML = (rank?`<div class="rank">${rank}</div>`:"") +
+      `<div class="no">第 ${idx+1} 关 · ${mech}</div><div class="dot" style="background:${m.club.color}"></div>` +
+      `<div class="name">${m.club.label || m.club.short}</div><div class="city">${m.club.city}</div>`;
+    if(!locked) d.onclick = ()=>startLevel(idx);
+    grid.appendChild(d);
+  }
+}
+
+/* ============ 游戏状态 ============ */
+let G = null;
+let MONKEYS = [];
+let aim = null;         // 蓄力/瞄准状态
+let raf = 0;
+const field = document.getElementById("field");
+const ringEl = document.getElementById("aimring");
+const lassoEl = document.getElementById("lasso");
+const powerFill = document.getElementById("power-fill");
+const powerNum = document.getElementById("power-num");
+
+function startLevel(idx){
+  audio();
+  const m = meta(idx), cfg = levelConfig(m.i);
+  G = { idx, m, cfg, score:0, caught:0, miss:0, combo:0, maxCombo:0, caughtList:[],
+        rings:cfg.rings, time:cfg.time, running:true, spawnTimer:0, last:0 };
+  MONKEYS = [];
+  field.querySelectorAll(".monkey,.cover").forEach(e=>e.remove());
+  document.getElementById("danmu").innerHTML = "";
+  ringEl.style.display = "none"; lassoEl.style.display = "none";
+  G.segName = m.boss ? "套SUK！" : m.mixed ? m.club.label : m.club.short;
+  document.getElementById("hud-level").textContent = "第 " + (idx+1) + " 关 · " + G.segName;
+  document.getElementById("goal-text").textContent = "目标：" + cfg.goal;  updateHUD(); say("本关目标：" + cfg.goal);
+  show("play-screen");
+  cancelAnimationFrame(raf);
+  G.last = performance.now();
+  raf = requestAnimationFrame(loop);
+}
+
+function loop(now){
+  if(!G || !G.running){ return; }
+  const dt = now - G.last; G.last = now;
+  G.spawnTimer -= dt;
+  if(G.spawnTimer <= 0){ spawnMonkey(); G.spawnTimer = G.cfg.spawn; }
+  if(aim){
+    aim.power = Math.min(1, aim.power + dt / 760);
+    powerFill.style.width = (aim.power*100).toFixed(0) + "%";
+    powerNum.textContent = Math.round(aim.power*100) + "%";
+    powerFill.classList.toggle("full", aim.power >= .98);
+    drawAim();
+  }
+  // 走位猴：横向跑动，套圈要打提前量
+  for(const m of MONKEYS){
+    if(!m.alive || m.type !== "runner") continue;
+    m.x += m.vx * m.dir * dt / 1000;
+    if(m.x < 12){ m.x = 12; m.dir = 1; }
+    if(m.x > 88){ m.x = 88; m.dir = -1; }
+    m.el.style.left = m.x + "%";
+  }
+  // tick 时间
+  G.tickAcc = (G.tickAcc||0) + dt;
+  if(G.tickAcc >= 1000){ G.tickAcc -= 1000; G.time--; updateHUD(); if(G.time <= 0) endLevel(false); }
+  raf = requestAnimationFrame(loop);
+}
+
+function randType(){
+  const mix = G.cfg.mix;
+  let r = Math.random(), acc = 0;
+  for(const k in mix){ acc += mix[k]; if(r < acc) return k; }
+  return "peek";
+}
+
+function spawnMonkey(){
+  if(!G || !G.running) return;
+  const live = MONKEYS.filter(m=>m.alive).length;
+  if(live >= G.cfg.maxSimul) return;
+  const type = randType(), T = TYPES[type];
+  // 混战关：每只猴随机抽一家俱乐部，名牌各归各队；教学关是裸皮小猴示意，不挂任何选手
+  const isTeach = G.idx === 0;
+  const club = G.cfg.mixClubs ? CLUBS[Math.floor(Math.random() * CLUBS.length)] : G.m.club;
+  const players = club.players.length ? club.players : [club.city + " " + club.short];
+  const player = pick(players);
+
+  // y：22=远端(小/需蓄力) 78=近端(大/轻甩就够)
+  // 闪电猴只出没在近处，否则「0.5s 缩回」和「远处要蓄力」会互相打架
+  let y;
+  if(type === "flash") y = 52 + Math.random() * 26;
+  else if(G.cfg.farOnly) y = 22 + Math.random() * 20;   // 决赛圈：全部远端
+  else y = 22 + Math.random() * 56;
+  const scale = .70 + (y - 22) / 56 * .62;
+  let x = 14 + Math.random() * 72;
+
+  const el = document.createElement("div");
+  el.className = "monkey peek" + (type === "runner" ? " runner" : "");
+  // 纵深 y（22=远 78=近）映射到地面屏幕位置 42%~84%，避免猴子飘到地平线以上的天空里
+  const sy = 42 + (y - 22) / 56 * 42;
+  el.style.left = x + "%"; el.style.top = sy + "%";
+  el.style.transform = `translate(-50%,-50%) scale(${scale})`;
+  el.style.zIndex = Math.round(sy);
+  el.innerHTML =
+    `<div class="shadow"></div><img src="${T.sprite}" alt="猴">` +
+    (T.label ? `<div class="badge">${T.label}</div>` : "") +
+    (isTeach ? "" :
+      `<div class="tag" style="background:${club.color}"><span class="ab">${club.short}</span><span class="pl">${player}</span></div>`);
+  field.appendChild(el);
+
+  // 掩体：探头/闪电猴从掩体后升起
+  if(type !== "runner"){
+    const c = document.createElement("div");
+    c.className = "cover"; c.style.left = x + "%"; c.style.top = (sy + 10) + "%";
+    c.style.transform = `translate(-50%,-50%) scale(${scale})`;
+    c.style.zIndex = Math.round(sy) + 1;
+    c.innerHTML = `<div class="bush"></div>`;
+    field.appendChild(c);
+    el._cover = c;
+  }
+
+  const m = { el, type, x, y, sy, scale, alive:true, born:performance.now(), ttl:T.ttl * (G.cfg.ttlScale || 1),
+              base:T.base, ab:isTeach ? "小猴" : club.short, pl:isTeach ? "" : player,
+              color:isTeach ? "#8FA37E" : club.color,
+              need:.32 + (1 - (y-22)/56) * .62, dir:Math.random()<.5?1:-1,
+              vx:type === "runner" ? (12 + Math.random()*9) : 0 };
+  MONKEYS.push(m);
+
+  const hideT = setTimeout(()=>{
+    if(!m.alive || m.locked || !G || !G.running) return;
+    m.alive = false;
+    el.classList.add("hide"); if(el._cover) el._cover.style.display = "none";
+    setTimeout(()=>{ el.remove(); if(el._cover) el._cover.remove(); }, 320);
+    if(type !== "flash"){ sfx("escape"); }
+  }, T.ttl);
+  m.hideT = hideT;
+}
+
+/* ---------- 交互：拖拽 + 蓄力 ---------- */
+function pos(ev){
+  const r = field.getBoundingClientRect();
+  return { x:ev.clientX - r.left, y:ev.clientY - r.top, w:r.width, h:r.height };
+}
+function drawAim(){
+  if(!aim) return;
+  ringEl.style.display = "block";
+  ringEl.style.left = aim.x + "px"; ringEl.style.top = aim.y + "px";
+  // 瞄准环与判定椭圆完全同尺寸：环罩住猴身才算中
+  const rx = 30 + aim.power * 18, ry = 17 + aim.power * 11;
+  ringEl.style.width = rx*2 + "px"; ringEl.style.height = ry*2 + "px";
+  // 环色 = 力度够不够得着当前落点：绿=够了 · 红=蓄满 · 橙=还差一点
+  const r = field.getBoundingClientRect();
+  const depth = 1 - Math.min(1, Math.max(0, (aim.y / r.height - .42) / .42));
+  const need = .20 + depth * .52;
+  ringEl.style.borderColor = aim.power >= .98 ? "#A32D2D" : aim.power >= need ? "#1D9E75" : "#EF9F27";
+}
+field.addEventListener("pointerdown", ev=>{
+  if(!G || !G.running || aim || G.flying) return;
+  ev.preventDefault(); audio();
+  const p = pos(ev);
+  aim = { x:p.x, y:p.y, power:.12, id:ev.pointerId, sx:p.x, sy:p.y };
+  field.setPointerCapture(ev.pointerId);
+  drawAim(); sfx("charge");
+});
+field.addEventListener("pointermove", ev=>{
+  if(!aim || ev.pointerId !== aim.id) return;
+  const p = pos(ev); aim.x = p.x; aim.y = p.y; drawAim();
+});
+function release(ev){
+  if(!aim || (ev && ev.pointerId !== aim.id)) return;
+  const a = aim; aim = null;
+  ringEl.style.display = "none";
+  powerFill.style.width = "0%"; powerNum.textContent = "0%"; powerFill.classList.remove("full");
+  fire(a);
+}
+field.addEventListener("pointerup", release);
+field.addEventListener("pointercancel", release);
+
+function fire(a){
+  if(!G || !G.running) return;
+  G.rings--; G.flying = true;
+  sfx("throw");
+  const r = field.getBoundingClientRect();
+  const startX = r.width/2, startY = r.height*1.0;
+  const endX = a.x, endY = a.y;
+
+  // 松手瞬间锁定命中：避免飞行动画期间猴子缩回导致「明明套到了却算空」
+  // 落点所需力度：地面纵深 42%(最远) ~ 84%(最近)，越靠上越要蓄力（最远 72% 即够）
+  const depth = 1 - Math.min(1, Math.max(0, (endY / r.height - .42) / .42));
+  const need = .20 + depth * .52;
+  // 判定椭圆：与瞄准环完全同尺寸——环罩住猴身才算中，不再「环大一圈」白送命中；
+  // 横向宽、纵深窄，不同纵深带（sy 差几十 px）的猴子不会被同一圈套中，远/近分离成立
+  const rx = 30 + a.power * 18;      // 横向半径 32 → 48px
+  const ry = 17 + a.power * 11;      // 纵向半径 19 → 28px
+  let locked = [], tooWeak = false;
+  if(a.power < need - .11){
+    tooWeak = true;
+  } else {
+    for(const m of MONKEYS){
+      if(!m.alive || m.locked) continue;
+      const mx = m.x/100*r.width, my = m.sy/100*r.height;
+      const s = .75 + .5*m.scale;    // 近处大猴判定略宽，远处小猴相应放大补偿
+      const nx = (mx - endX) / (rx * s), ny = (my - endY) / (ry * s);
+      if(nx*nx + ny*ny <= 1){ m.locked = true; locked.push(m); }
+    }
+  }
+
+  const dur = 240 + (1 - a.power) * 90;
+  const t0 = performance.now();
+  lassoEl.style.display = "block";
+  lassoEl.classList.remove("tight");
+
+  function fly(now){
+    const k = Math.min(1, (now - t0)/dur);
+    const e = k*k*(3-2*k);
+    const cx = startX + (endX-startX)*e;
+    const cy = startY + (endY-startY)*e - Math.sin(Math.PI*k) * (70 + a.power*90);
+    lassoEl.style.left = cx + "px"; lassoEl.style.top = cy + "px";
+    lassoEl.style.transform = `translate(-50%,-50%) scale(${1.15 - k*.35}) rotate(${k*220}deg)`;
+    if(k < 1){ requestAnimationFrame(fly); }
+    else {
+      lassoEl.classList.add("tight");
+      setTimeout(()=>{ lassoEl.style.display = "none"; }, 260);
+      resolveThrow(endX, endY, a.power, locked, tooWeak);
+    }
+  }
+  requestAnimationFrame(fly);
+}
+
+function resolveThrow(ex, ey, power, locked, tooWeak){
+  if(!G || !G.running) return;
+  const hits = locked.filter(m=>m.alive);
+  if(tooWeak){
+    hits.forEach(m=>{ m.locked = false; });
+    G.flying = false; G.combo = 0; G.miss++;
+    floatText(ex, ey, "套圈掉半路了", "#A32D2D");
+    sfx("low"); vib([25, 40, 25]); shake(); say(pick(QUOTES.low)); danmu(pick(DANMU));
+    updateHUD(); checkEnd(); return;
+  }
+
+  if(hits.length === 0){
+    G.combo = 0; G.miss++;
+    floatText(ex, ey, "套空", "#A32D2D");
+    sfx("miss"); vib([30,40,30]); shake(); say(pick(QUOTES.miss)); danmu(pick(DANMU));
+  } else {
+    let gain = 0, rare = false;
+    for(const m of hits){
+      m.alive = false; clearTimeout(m.hideT);
+      m.el.classList.add("caught");
+      if(m.el._cover) m.el._cover.style.display = "none";
+      const c = m.el; setTimeout(()=>{ c.remove(); if(c._cover) c._cover.remove(); }, 440);
+      const distBonus = Math.round((1 - m.y/100) * 20);   // 距离加成上限 20：远端猴明显更值钱
+      const g = m.base + G.combo * 3 + distBonus;          // 连击权重 ×3：断连代价更大
+      gain += g; G.combo++; G.caught++;
+      G.caughtList.push({ type:m.type, ab:m.ab, pl:m.pl, color:m.color });
+      if(m.type === "boss") rare = true;
+      const r = field.getBoundingClientRect();
+      floatText(m.x/100*r.width, m.sy/100*r.height, "+" + g, m.type === "boss" ? "#EF9F27" : "#fff");
+    }
+    G.score += gain;
+    G.maxCombo = Math.max(G.maxCombo, G.combo);
+    if(hits.length > 1){ sfx("multi"); danmu("一圈套了 " + hits.length + " 只！"); }
+    else if(rare){ sfx("rare"); vib(60); danmu("墨镜猴到手"); }
+    else { sfx("catch", G.combo); vib(15); }
+    say(pick(rare ? QUOTES.rare : QUOTES.catch));
+    if(Math.random() < .45) danmu(pick(DANMU));
+  }
+  G.flying = false;
+  updateHUD(); checkEnd();
+}
+
+function floatText(x, y, text, color){
+  const f = document.createElement("div");
+  f.className = "float"; f.textContent = text; f.style.color = color;
+  f.style.left = x + "px"; f.style.top = y + "px";
+  field.appendChild(f); setTimeout(()=>f.remove(), 880);
+}
+function danmu(text){
+  const d = document.createElement("div");
+  d.className = "danmu-item"; d.textContent = text;
+  d.style.top = (8 + Math.random()*34) + "%";
+  document.getElementById("danmu").appendChild(d);
+  setTimeout(()=>d.remove(), 2700);
+}
+function shake(){ field.classList.remove("shake"); void field.offsetWidth; field.classList.add("shake"); }
+
+function checkEnd(){
+  if(!G || !G.running) return;
+  const quotaDone = G.caught >= G.cfg.quota;
+  const comboDone = G.cfg.mode !== "combo" || G.maxCombo >= G.cfg.comboNeed;
+  if(quotaDone && comboDone){ endLevel(true); return; }
+  if(G.rings <= 0 || G.time <= 0) endLevel(false);
+}
+function updateHUD(){
+  document.getElementById("hud-caught").textContent = G.caught;
+  document.getElementById("hud-quota").textContent = G.cfg.quota;
+  document.getElementById("hud-score").textContent = G.score;
+  document.getElementById("hud-combo").textContent = G.combo;
+  document.getElementById("hud-time").textContent = Math.max(0, G.time);
+  document.getElementById("hud-rings").textContent = G.rings;
+}
+let sayT = null;
+function say(t){
+  const el = document.getElementById("quoteline");
+  el.textContent = "Suk：「" + t + "」";
+  clearTimeout(sayT);
+  sayT = setTimeout(()=>{ el.textContent = "Suk：「稳住，一个个套。」"; }, 2400);
+}
+
+/* ---------- 结算 ---------- */
+function rankVal(r){ return { C:0, B:1, A:2, S:3 }[r] || 0; }
+function endLevel(win){
+  G.running = false; cancelAnimationFrame(raf);
+  MONKEYS.forEach(m=>clearTimeout(m.hideT));
+  field.querySelectorAll(".monkey,.cover").forEach(e=>e.remove());
+  ringEl.style.display = "none"; lassoEl.style.display = "none";
+
+  let rank, title, quote;
+  if(win){
+    if(G.miss === 0)      { rank="S"; title="名人堂 · 一次都没破防"; }
+    else if(G.miss <= 3)  { rank="A"; title="全明星阵容"; }
+    else                  { rank="B"; title="套猴成功 · 过关"; }
+    quote = pick(QUOTES.win); sfx("win");
+    // 效率奖励：省下的每个套圈 ×3、剩余每秒 ×1 —— 快且准的人分数明显更高
+    const bonus = G.rings * 3 + G.time;
+    G.score += bonus; G.bonus = bonus;
+    save.total = (save.total||0) + G.score;
+    if(G.idx + 2 <= TOTAL) save.unlocked = Math.max(save.unlocked, Math.min(TOTAL, G.idx + 2));
+    const old = save.ranks[G.idx];
+    if(!old || rankVal(rank) > rankVal(old)) save.ranks[G.idx] = rank;
+    store(save);
+    if(G.idx === TOTAL - 1){ rank="🏆"; title="全联盟套猴王"; quote="墨镜猴摘下墨镜：「Maybe……下届再见。」"; }
+  } else { rank="C"; title="套猴失败"; quote=pick(QUOTES.fail); sfx("fail"); }
+
+  document.getElementById("result-rank").textContent = rank;
+  document.getElementById("result-rank").style.color = (rank==="S"||rank==="🏆")?"#1D9E75":rank==="A"?"#185FA5":rank==="B"?"#854F0B":"#A32D2D";
+  document.getElementById("result-title").textContent = title;
+  document.getElementById("result-quote").textContent = quote;
+  document.getElementById("rs-score").textContent = G.score;
+  document.getElementById("rs-caught").textContent = G.caught;
+  document.getElementById("rs-miss").textContent = G.miss;
+  document.getElementById("rs-combo").textContent = G.maxCombo;
+
+  // 「本关套下的猴」图鉴：小猴形象 + 队色 + 选手名
+  const cg = document.getElementById("caught-grid");
+  if(G.caughtList.length){
+    const items = G.caughtList.map(c=>{
+      const t = TYPES[c.type];
+      const badge = t.label ? `<div class="tbadge">${t.label}</div>` : "";
+      return `<div class="cg-item">${badge}<img src="${t.sprite}" alt="猴">` +
+        `<div class="nm" style="background:${c.color}">${c.ab}</div>` +
+        `<div class="who">${c.pl || "新手猴"}</div></div>`;
+    }).join("");
+    cg.innerHTML = `<div class="cg-head">本关套下的猴 · ${G.caughtList.length} 只</div><div class="cg-row">${items}</div>`;
+  } else {
+    cg.innerHTML = `<div class="cg-head" style="text-align:center;color:#B4B2A9;">一只都没套到，猴子在嘲笑你</div>`;
+  }
+
+  document.getElementById("share-card").innerHTML =
+    `<div style="font-size:13px;font-weight:900;color:#2C2C2A;">SUK 来套猴子了 · 战绩卡</div>` +
+    `第 ${G.idx+1} 关 · ${levelLabel()}<br>` +
+    `${G.cfg.goal}<br>` +
+    `<span class="big">${G.score}</span> 套猴值 · 评级 ${rank}<br>` +
+    `套中 ${G.caught} 只 · 破防 ${G.miss} 次 · 段位 ${segOf(save.total)}<br>` +
+    (G.bonus ? `<span style="color:#1D9E75;font-weight:800;">效率奖励 +${G.bonus}（剩圈 ×3 + 剩时 ×1）</span><br>` : "") +
+    `<span style="color:#A32D2D;font-weight:800;">「${quote}」</span>`;
+  document.getElementById("btn-next").style.display = win && G.idx+1 < TOTAL ? "" : "none";
+  show("result-screen");
+}
+function retry(){ startLevel(G.idx); }
+function nextLevel(){ startLevel(G.idx + 1); }
+function exitLevel(){
+  if(!G || !G.running){ showMap(); return; }
+  G.running = false;                       // 停表停出猴，正在套圈的猴就地冻结
+  MONKEYS.forEach(m=>{ clearTimeout(m.hideT); m.alive = false; });
+  showMap();
+}
+function copyChallenge(btn){
+  const t = `我在《SUK 来套猴子了》第 ${G.idx+1} 关套了 ${G.caught} 只猴，破防 ${G.miss} 次，套猴值 ${G.score}，你来超！`;
+  const done = ()=>{ if(btn){ const o=btn.textContent; btn.textContent="已复制 ✓"; setTimeout(()=>btn.textContent=o,1500); } };
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(t).then(done, ()=>window.prompt("复制这段口令发给搭子：", t));
+    else window.prompt("复制这段口令发给搭子：", t);
+  } catch(e){ window.prompt("复制这段口令发给搭子：", t); }
+}
+function saveCard(){
+  const list = G.caughtList || [];
+  const cols = list.length > 6 ? 6 : Math.max(list.length, 1);   // 每行最多 6 只，全量显示
+  const rows = list.length ? Math.ceil(list.length / cols) : 0;
+  const rowH = 112;
+  const quoteY = 626 + rows * rowH;                              // 结语基准线
+  const H = quoteY + 264;                                        // 结语 + 二维码 + 页脚
+  const c = document.createElement("canvas"); c.width = 600; c.height = H;
+  const x = c.getContext("2d");
+  x.fillStyle = "#FAEEDA"; x.fillRect(0,0,600,H);
+  x.strokeStyle = "#EF9F27"; x.lineWidth = 10; x.strokeRect(14,14,572,H-28);
+  x.fillStyle = "#2C2C2A"; x.font = "bold 40px sans-serif"; x.textAlign = "center";
+  x.fillText("SUK 来套猴子了", 300, 110);
+  x.fillStyle = "#A32D2D"; x.font = "bold 26px sans-serif"; x.fillText("「我套你猴子！」", 300, 158);
+  x.fillStyle = "#5F5E5A"; x.font = "22px sans-serif";
+  x.fillText(`第 ${G.idx+1} 关 · ${levelLabel()}`, 300, 230);
+  x.fillStyle = "#A32D2D"; x.font = "bold 84px sans-serif"; x.fillText(String(G.score), 300, 346);
+  x.fillStyle = "#5F5E5A"; x.font = "20px sans-serif"; x.fillText("套猴值", 300, 382);
+  x.fillStyle = "#2C2C2A"; x.font = "bold 30px sans-serif";
+  x.fillText(`评级 ${document.getElementById("result-rank").textContent}`, 300, 446);
+  x.fillStyle = "#5F5E5A"; x.font = "22px sans-serif";
+  x.fillText(`套中 ${G.caught} 只 · 破防 ${G.miss} 次 · 最高连击 ${G.maxCombo}`, 300, 492);
+  x.fillText(`段位 ${segOf(save.total)}`, 300, 526);
+
+  // 套下的猴阵容：全量显示，每行最多 6 只自动换行
+  const loadImg = src => new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; });
+  // 二维码：扫码直达游戏页面。线上自动用当前网址；本地双击(file://)时用兜底地址，保证二维码照样显示
+  // 部署到子域后可把 SHARE_URL_FALLBACK 改成真实地址（或什么都不用改，线上会走 location.href）
+  const SHARE_URL_FALLBACK = "https://pel-monkeytrap.hiconnie.com/";
+  let qrSrc = null;
+  try {
+    const url = location.href.startsWith("http") ? location.href : SHARE_URL_FALLBACK;
+    const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+    qrSrc = qr.createDataURL(6, 2);
+  } catch(e){ qrSrc = null; }
+  const tasks = list.map(l=>loadImg(TYPES[l.type].sprite)).concat(qrSrc ? [loadImg(qrSrc)] : []);
+  Promise.all(tasks).then(results=>{
+    const imgs = results.slice(0, list.length);
+    const qrImg = qrSrc ? results[list.length] : null;
+    if(list.length){
+      x.fillStyle = "#854F0B"; x.font = "bold 20px sans-serif";
+      x.fillText(`本关套下的猴 · ${list.length} 只`, 300, 590);
+      const cw = 86, gap = 8;
+      list.forEach((l, i)=>{
+        const r = Math.floor(i / cols);
+        const n = Math.min(list.length - r * cols, cols);
+        const rowX = 300 - (n * cw + (n - 1) * gap) / 2 + cw / 2;
+        const cx = rowX + (i % cols) * (cw + gap);
+        const y0 = 604 + r * rowH;
+        if(imgs[i]) x.drawImage(imgs[i], cx - 30, y0, 60, 60);
+        else { x.fillStyle = l.color; x.beginPath(); x.arc(cx, y0 + 30, 27, 0, 7); x.fill(); }
+        x.fillStyle = l.color;
+        x.fillRect(cx - 31, y0 + 66, 62, 20);
+        x.fillStyle = "#fff"; x.font = "bold 13px sans-serif";
+        x.fillText(l.ab, cx, y0 + 81);
+        x.fillStyle = "#5F5E5A"; x.font = "13px sans-serif";
+        x.fillText((l.pl || "新手猴").length > 6 ? (l.pl || "新手猴").slice(0,6) : (l.pl || "新手猴"), cx, y0 + 101);
+      });
+    }
+    x.fillStyle = "#A32D2D"; x.font = "bold 24px sans-serif";
+    const q = document.getElementById("result-quote").textContent;
+    x.fillText(q.length > 18 ? q.slice(0,18) : q, 300, quoteY);
+    if(qrImg){
+      const qs = 118;
+      x.drawImage(qrImg, (600 - qs) / 2, quoteY + 48, qs, qs);
+      x.fillStyle = "#854F0B"; x.font = "bold 16px sans-serif";
+      x.fillText("扫码进游戏 · 你也来套猴", 300, quoteY + 48 + qs + 26);
+    }
+    x.fillStyle = "#854F0B"; x.font = "20px sans-serif";
+    x.fillText("非官方 · 为爱发电 · 来套猴", 300, H - 30);
+    showCardModal(c.toDataURL("image/png"));
+  });
+}
+
+/* 战绩卡：先弹窗预览，用户看完再决定存不存 */
+function levelLabel(){
+  if(G.m.boss) return "套SUK！";
+  if(G.cfg.mixClubs) return G.m.club.label;      // 混战 ①~④
+  return G.m.club.short;
+}
+function showCardModal(url){
+  document.getElementById("card-img").src = url;
+  const btn = document.getElementById("card-save-btn");
+  btn.textContent = "保存图片";
+  btn.onclick = () => {
+    const a = document.createElement("a");
+    a.download = "SUK来套猴子了-战绩卡.png"; a.href = url; a.click();
+    // 部分手机浏览器不支持 a.download，兜底提示长按
+    setTimeout(()=>{
+      if(document.getElementById("card-modal").hidden) return;
+      btn.textContent = "可长按保存";
+      setTimeout(()=>{ btn.textContent = "保存图片"; }, 2000);
+    }, 900);
+  };
+  document.getElementById("card-modal").hidden = false;
+}
+function closeCardModal(){ document.getElementById("card-modal").hidden = true; }
+
+/* 开屏初始化 */
+backStart();
+</script>
+</body>
+</html>
